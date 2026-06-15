@@ -1,0 +1,45 @@
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+service-account*.json
+firebase-service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node/Firebase
+node_modules/
+npm-debug.log*
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+coverage/
+
+# Generated Firebase Flutter config can be committed once real values are chosen.
+# Keep this commented out if the app uses generated lib/firebase_options.dart.
+# frontend/lib/firebase_options.dart
