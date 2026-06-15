@@ -1,0 +1,15 @@
+{
+  "name": "my-product-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workspace tooling for the My Product Flutter, FastAPI, and Firebase scaffold.",
+  "scripts": {
+    "firebase:emulators": "firebase emulators:start --only auth,firestore,storage",
+    "firebase:rules:test": "firebase emulators:exec --only firestore \"echo Add Firestore rules tests before production\"",
+    "backend:test": "cd backend && ../.venv/bin/python -m pytest",
+    "backend:dev": "cd backend && ../.venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+  },
+  "devDependencies": {
+    "firebase-tools": "12.9.1"
+  }
+}

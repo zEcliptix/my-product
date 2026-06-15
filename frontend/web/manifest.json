@@ -1,0 +1,9 @@
+{
+  "name": "My Product",
+  "short_name": "My Product",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f8fbff",
+  "theme_color": "#2563eb",
+  "description": "Flutter frontend for My Product"
+}
