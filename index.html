@@ -26,6 +26,7 @@
           <span aria-hidden="true"></span>
         </button>
         <div class="nav-links" id="nav-links">
+          <a href="#connection">Connection</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#evaluate">Evaluate ASIN</a>
           <a href="#rules">Rules</a>
@@ -59,6 +60,25 @@
             <div class="decision-stack" id="hero-decision-stack"></div>
             <p class="small muted">Statuses update from deterministic rules, human actions, and tracked pricing notifications.</p>
           </aside>
+        </div>
+      </section>
+
+      <section class="section section-muted" id="connection">
+        <div class="container">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="eyebrow">Connected-account API health</p>
+              <h2>Required SP-API coverage is explicit before evaluation.</h2>
+              <p>Catalog Items, Product Pricing, and Product Fees must be healthy before approvals can pass. Notification permissions are tracked separately per account/ASIN and can be unavailable without hiding the risk.</p>
+            </div>
+          </div>
+          <form id="connection-form" class="connection-grid" aria-label="Amazon SP-API connection health">
+            <label>Catalog Items: searchCatalogItems/getCatalogItem <select name="catalog"><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="unavailable">Unavailable</option></select></label>
+            <label>Product Pricing: competitive pricing/offers/summary <select name="pricing"><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="unavailable">Unavailable</option></select></label>
+            <label>Product Fees: getMyFeesEstimateForASIN <select name="fees"><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="unavailable">Unavailable</option></select></label>
+            <label>Notifications: ANY_OFFER_CHANGED <select name="anyOfferChanged"><option value="available">Available</option><option value="unavailable">Unavailable</option><option value="unknown">Unknown</option></select></label>
+            <label>Notifications: PRICING_HEALTH <select name="pricingHealth"><option value="available">Available</option><option value="unavailable">Unavailable</option><option value="unknown">Unknown</option></select></label>
+          </form>
         </div>
       </section>
 
@@ -101,6 +121,8 @@
                   <th>Offers</th>
                   <th>Amazon</th>
                   <th>Demand</th>
+                  <th>Demand source</th>
+                  <th>API/notifications</th>
                   <th>Margin</th>
                   <th>ROI</th>
                   <th>Profit</th>
@@ -131,6 +153,9 @@
               <legend>Candidate & supplier quote <span class="source-pill human">Human-entered</span></legend>
               <label>ASIN* <input name="asin" required maxlength="10" placeholder="B0ABC12345" /></label>
               <label>Owner <input name="owner" placeholder="Nate" /></label>
+              <label>Supplier name* <input name="supplierName" required placeholder="Acme Wholesale" /></label>
+              <label>Quote date* <input name="quoteDate" type="date" required /></label>
+              <label>Source document/reference* <input name="sourceReference" required placeholder="Quote PDF, supplier tracker URL…" /></label>
               <label>Wholesale unit cost* <input name="wholesaleCost" type="number" min="0" step="0.01" required /></label>
               <label>Inbound shipping/unit* <input name="inboundShipping" type="number" min="0" step="0.01" required /></label>
               <label>Prep cost/unit* <input name="prepCost" type="number" min="0" step="0.01" required /></label>
@@ -139,9 +164,17 @@
               <label>Expected return rate* <input name="returnRate" type="number" min="0" max="1" step="0.01" required /></label>
               <label>Expected months to sell* <input name="monthsToSell" type="number" min="0" step="0.1" required /></label>
               <label>Monthly storage cost/unit* <input name="monthlyStorage" type="number" min="0" step="0.01" required /></label>
-              <label>Estimated sales/demand <input name="estimatedDemand" placeholder="180 units/mo, manual Keepa check" /></label>
-              <label>Eligibility evidence present? <select name="eligibilityEvidence"><option value="false">No / unknown</option><option value="true">Yes</option></select></label>
-              <label class="wide">Notes / source document reference <textarea name="notes" rows="3" placeholder="Quote PDF, supplier tracker URL, restriction screenshot…"></textarea></label>
+              <label>BSR source <select name="bsrSource"><option value="unknown">Unknown</option><option value="api">SP-API</option><option value="manual_keepa">Manual Keepa</option><option value="manual_jungle_scout">Manual Jungle Scout</option><option value="manual_other">Manual other</option></select></label>
+              <label>BSR capture date <input name="bsrCaptureDate" type="date" /></label>
+              <label>BSR confidence <select name="bsrConfidence"><option value="unknown">Unknown</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+              <label>Estimated sales/demand <input name="estimatedDemand" placeholder="180 units/mo" /></label>
+              <label>Demand source <select name="demandSource"><option value="unknown">Unknown</option><option value="api">SP-API</option><option value="manual_keepa">Manual Keepa</option><option value="manual_jungle_scout">Manual Jungle Scout</option><option value="manual_other">Manual other</option></select></label>
+              <label>Demand capture date <input name="demandCaptureDate" type="date" /></label>
+              <label>Demand confidence <select name="demandConfidence"><option value="unknown">Unknown</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+              <label>ASIN eligibility evidence* <select name="eligibilityEvidence"><option value="missing">Missing</option><option value="uncertain">Uncertain</option><option value="present">Present</option></select></label>
+              <label>Eligibility evidence reference <input name="eligibilityEvidenceRef" placeholder="Seller Central add-product screenshot URL" /></label>
+              <label>Brand/category/supplier authorization note <input name="authorizationNote" placeholder="Brand approval, supplier authorization…" /></label>
+              <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Manual evidence, open tasks, supplier tracker comments…"></textarea></label>
             </fieldset>
 
             <fieldset>
@@ -205,7 +238,7 @@
           <div class="section-heading">
             <p class="eyebrow">Configurable qualification rules</p>
             <h2>Deterministic guardrails for buy decisions.</h2>
-            <p>Rules reject failed economics, flag pricing/offer risk, and explain pass/fail reasons exactly.</p>
+            <p>Rules reject failed economics, flag pricing/offer risk, and explain pass/fail reasons exactly. No hidden defaults ship for return rate, months-to-sell, storage, or ad cost: values must be visible account defaults or per-ASIN overrides.</p>
           </div>
           <form id="rules-form" class="rules-grid"></form>
         </div>
@@ -251,7 +284,7 @@
             <span class="brand-mark" aria-hidden="true">DS</span>
             <span>DealScope</span>
           </a>
-          <p>No autonomous purchasing, no supplier outreach, no repricing — every irreversible action stays human-controlled.</p>
+          <p>Internal/pilot workflow only until a live deployment URL exists. No autonomous purchasing, public outreach, supplier contact, or repricing — every irreversible action stays human-controlled.</p>
         </div>
         <div class="footer-links">
           <a href="#evaluate">Evaluate</a>

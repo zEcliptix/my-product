@@ -11,8 +11,11 @@ const defaultRules = {
   PRICE_FLOOR: 18,
   MAX_CAPITAL_PER_BUY: 1500,
   AMAZON_PRESENT_RULE: 'flag',
-  DEFAULT_RETURN_RATE: 0.06,
-  DEFAULT_MONTHS_TO_SELL: 2,
+  ACCOUNT_DEFAULT_RETURN_RATE: '',
+  ACCOUNT_DEFAULT_MONTHS_TO_SELL: '',
+  ACCOUNT_DEFAULT_MONTHLY_STORAGE: '',
+  ACCOUNT_DEFAULT_AD_COST: '',
+  DEMAND_RULE_MIN_UNITS: '',
 };
 
 const ruleMeta = [
@@ -25,9 +28,12 @@ const ruleMeta = [
   ['PRICE_MAX', 'Maximum sale price', 'currency', 'Higher price flags review.'],
   ['PRICE_FLOOR', 'Human price floor', 'currency', 'Price at or below this flags floor risk.'],
   ['MAX_CAPITAL_PER_BUY', 'Max capital per buy', 'currency', 'MOQ × landed cost above this flags capital risk.'],
-  ['AMAZON_PRESENT_RULE', 'Amazon retail presence', 'select', 'Reject, flag, or ignore Amazon retail presence.'],
-  ['DEFAULT_RETURN_RATE', 'Default return rate', 'number', 'Used by demo data only; evaluation forms require explicit input.'],
-  ['DEFAULT_MONTHS_TO_SELL', 'Default months to sell', 'number', 'Used by demo data only; evaluation forms require explicit input.'],
+  ['AMAZON_PRESENT_RULE', 'Amazon retail presence', 'select', 'Hard reject, flag, or ignore Amazon retail presence. Default: flag.'],
+  ['ACCOUNT_DEFAULT_RETURN_RATE', 'Visible account default return rate', 'number', 'Optional visible account default; per-ASIN value still recorded.'],
+  ['ACCOUNT_DEFAULT_MONTHS_TO_SELL', 'Visible account default months to sell', 'number', 'Optional visible account default; per-ASIN value still recorded.'],
+  ['ACCOUNT_DEFAULT_MONTHLY_STORAGE', 'Visible account default storage/month', 'currency', 'Optional visible account default; per-ASIN value still recorded.'],
+  ['ACCOUNT_DEFAULT_AD_COST', 'Visible account default ad cost/unit', 'currency', 'Optional visible account default; per-ASIN value still recorded.'],
+  ['DEMAND_RULE_MIN_UNITS', 'Optional minimum demand units/month', 'number', 'Optional; blank keeps estimated demand informational in v2.'],
 ];
 
 const demoCandidate = {
@@ -41,9 +47,20 @@ const demoCandidate = {
   returnRate: 0.06,
   monthsToSell: 2.2,
   monthlyStorage: 0.22,
-  estimatedDemand: '190 units/month, manual tracker estimate',
-  eligibilityEvidence: 'true',
-  notes: 'Demo supplier quote and manual eligibility screenshot attached in supplier tracker.',
+  supplierName: 'Acme Wholesale',
+  quoteDate: '2026-06-22',
+  sourceReference: 'supplier-tracker://demo-quote-20oz',
+  estimatedDemand: '190 units/month',
+  bsrSource: 'manual_keepa',
+  bsrCaptureDate: '2026-06-22',
+  bsrConfidence: 'medium',
+  demandSource: 'manual_keepa',
+  demandCaptureDate: '2026-06-22',
+  demandConfidence: 'medium',
+  eligibilityEvidence: 'present',
+  eligibilityEvidenceRef: 'seller-central://add-product/demo-screenshot',
+  authorizationNote: 'Supplier authorization note recorded in tracker.',
+  notes: 'Demo supplier quote and ASIN-level eligibility screenshot attached in supplier tracker.',
   catalogStatus: 'ok',
   title: 'Insulated stainless travel tumbler, 20 oz',
   brand: 'Acme Home',
@@ -68,8 +85,11 @@ const demoCandidate = {
   feeEstimateReference: 'fees-demo-2026-06-22T20:00Z',
 };
 
+const defaultConnectionHealth = { catalog: 'healthy', pricing: 'healthy', fees: 'healthy', anyOfferChanged: 'unknown', pricingHealth: 'unknown' };
+
 const state = {
   rules: loadJson('dealscope.rules', defaultRules),
+  connectionHealth: loadJson('dealscope.connectionHealth', defaultConnectionHealth),
   evaluations: loadJson('dealscope.evaluations', []),
   selectedAsin: null,
   filters: { query: '', status: 'all' },
@@ -90,6 +110,7 @@ const detailSubtitle = document.querySelector('#detail-subtitle');
 const auditLog = document.querySelector('#audit-log');
 const notificationForm = document.querySelector('#notification-form');
 const notificationAsin = document.querySelector('#notification-asin');
+const connectionForm = document.querySelector('#connection-form');
 
 if (navToggle && navLinks) {
   navToggle.addEventListener('click', () => {
@@ -107,7 +128,21 @@ if (navToggle && navLinks) {
 }
 
 renderRules();
+renderConnectionForm();
 renderAll();
+
+if (connectionForm) {
+  connectionForm.addEventListener('change', () => {
+    const data = new FormData(connectionForm);
+    state.connectionHealth = Object.fromEntries(data.entries());
+    state.evaluations = state.evaluations.map((evaluation) => {
+      const recomputed = evaluateCandidate(evaluation.inputs, 'connection_health_recompute');
+      return { ...recomputed, audit: [...evaluation.audit, recomputed.snapshot], humanAction: evaluation.humanAction, outcome: evaluation.outcome };
+    });
+    saveState();
+    renderAll();
+  });
+}
 
 if (evaluationForm) {
   evaluationForm.addEventListener('submit', (event) => {
@@ -161,6 +196,7 @@ function loadJson(key, fallback) {
 
 function saveState() {
   localStorage.setItem('dealscope.rules', JSON.stringify(state.rules));
+  localStorage.setItem('dealscope.connectionHealth', JSON.stringify(state.connectionHealth));
   localStorage.setItem('dealscope.evaluations', JSON.stringify(state.evaluations));
 }
 
@@ -246,8 +282,19 @@ function normalizeInput(input) {
   });
   normalized.asin = String(input.asin || '').toUpperCase();
   normalized.owner = input.owner || 'Unassigned';
+  normalized.adCost = normalized.adCost ?? visibleDefault('ACCOUNT_DEFAULT_AD_COST');
+  normalized.returnRate = normalized.returnRate ?? visibleDefault('ACCOUNT_DEFAULT_RETURN_RATE');
+  normalized.monthsToSell = normalized.monthsToSell ?? visibleDefault('ACCOUNT_DEFAULT_MONTHS_TO_SELL');
+  normalized.monthlyStorage = normalized.monthlyStorage ?? visibleDefault('ACCOUNT_DEFAULT_MONTHLY_STORAGE');
   normalized.totalAmazonFees = normalized.totalAmazonFees ?? sumPresent(normalized.referralFee, normalized.fbaFee);
   return normalized;
+}
+
+function visibleDefault(key) {
+  const raw = state.rules[key];
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function sumPresent(...values) {
@@ -298,9 +345,13 @@ function evaluateEvidence(input) {
   if (!input.asin) blockers.push('missing ASIN');
   if (input.catalogStatus !== 'ok' || !input.title) blockers.push('missing_catalog_data');
   if (input.feesStatus !== 'ok' || input.referralFee === null || input.fbaFee === null) blockers.push('missing_fee_estimate');
-  if (input.eligibilityEvidence !== 'true') blockers.push('missing eligibility/restriction evidence');
+  if (state.connectionHealth.catalog !== 'healthy') blockers.push(`catalog API ${state.connectionHealth.catalog}`);
+  if (state.connectionHealth.pricing !== 'healthy') blockers.push(`pricing API ${state.connectionHealth.pricing}`);
+  if (state.connectionHealth.fees !== 'healthy') blockers.push(`fees API ${state.connectionHealth.fees}`);
+  if (input.eligibilityEvidence !== 'present' || !input.eligibilityEvidenceRef) blockers.push('eligibility_evidence_missing');
+  if (!input.supplierName || !input.quoteDate || !input.sourceReference) blockers.push('missing supplier quote provenance');
   if (input.pricingStatus === 'missing') flags.push('missing pricing/offer data');
-  if (input.pricingStatus === 'conflict') flags.push('contradictory pricing/offer data');
+  if (input.pricingStatus === 'conflict') blockers.push('contradictory pricing/offer data');
   if (input.salePrice === null) flags.push('missing sale price');
   if (input.amazonPresent === 'unknown') flags.push('Amazon retail presence unknown');
   if (input.featuredOffer === 'unknown') flags.push('Featured Offer signal unknown');
@@ -314,7 +365,8 @@ function evaluateRules(input, economics, evidence) {
   addRule(results, 'MIN_MARGIN_PCT', economics.marginPct, '>=', Number(rules.MIN_MARGIN_PCT), 'reject', economics.marginPct !== null && economics.marginPct >= Number(rules.MIN_MARGIN_PCT));
   addRule(results, 'MIN_ROI', economics.roi, '>=', Number(rules.MIN_ROI), 'reject', economics.roi !== null && economics.roi >= Number(rules.MIN_ROI));
   addRule(results, 'MIN_PROFIT_ABS', economics.netProfit, '>=', Number(rules.MIN_PROFIT_ABS), 'reject', economics.netProfit !== null && economics.netProfit >= Number(rules.MIN_PROFIT_ABS));
-  addRule(results, 'BSR_MAX', input.bsr, '<=', Number(rules.BSR_MAX), 'flag', input.bsr !== null && input.bsr <= Number(rules.BSR_MAX));
+  const hasSourcedBsr = input.bsr !== null && input.bsrSource && input.bsrSource !== 'unknown' && input.bsrCaptureDate;
+  addRule(results, 'BSR_MAX', hasSourcedBsr ? input.bsr : 'missing sourced BSR', '<=', Number(rules.BSR_MAX), 'flag', hasSourcedBsr && input.bsr <= Number(rules.BSR_MAX));
   addRule(results, 'OFFER_COUNT_MAX', input.offerCount, '<=', Number(rules.OFFER_COUNT_MAX), 'flag', input.offerCount !== null && input.offerCount <= Number(rules.OFFER_COUNT_MAX));
   addRule(results, 'PRICE_MIN', input.salePrice, '>=', Number(rules.PRICE_MIN), 'reject', input.salePrice !== null && input.salePrice >= Number(rules.PRICE_MIN));
   addRule(results, 'PRICE_MAX', input.salePrice, '<=', Number(rules.PRICE_MAX), 'flag', input.salePrice !== null && input.salePrice <= Number(rules.PRICE_MAX));
@@ -323,7 +375,15 @@ function evaluateRules(input, economics, evidence) {
 
   if (rules.AMAZON_PRESENT_RULE !== 'ignore') {
     const passes = input.amazonPresent === 'false';
-    addRule(results, 'AMAZON_PRESENT_RULE', input.amazonPresent, '== no Amazon retail', rules.AMAZON_PRESENT_RULE, rules.AMAZON_PRESENT_RULE, passes);
+    const severity = rules.AMAZON_PRESENT_RULE === 'hard_reject' ? 'reject' : 'flag';
+    addRule(results, 'AMAZON_PRESENT_RULE', input.amazonPresent, `== no Amazon retail (${rules.AMAZON_PRESENT_RULE} applied)`, rules.AMAZON_PRESENT_RULE, severity, passes);
+  }
+
+  const demandRule = Number(rules.DEMAND_RULE_MIN_UNITS);
+  if (Number.isFinite(demandRule) && demandRule > 0) {
+    const demandUnits = Number(String(input.estimatedDemand || '').match(/\d+(\.\d+)?/)?.[0]);
+    const hasSourcedDemand = input.demandSource && input.demandSource !== 'unknown' && input.demandCaptureDate;
+    addRule(results, 'DEMAND_RULE_MIN_UNITS', hasSourcedDemand ? demandUnits : 'missing sourced demand', '>=', demandRule, 'flag', hasSourcedDemand && demandUnits >= demandRule);
   }
 
   if (input.pricingFloorRisk === 'true') {
@@ -382,7 +442,10 @@ function buildApiEvidence(input) {
       totalAmazonFees: input.totalAmazonFees,
       reference: input.feeEstimateReference,
     },
-    notifications: ['ANY_OFFER_CHANGED', 'PRICING_HEALTH'],
+    connectionHealth: state.connectionHealth,
+    demand: { bsrSource: input.bsrSource, bsrCaptureDate: input.bsrCaptureDate, bsrConfidence: input.bsrConfidence, demandSource: input.demandSource, demandCaptureDate: input.demandCaptureDate, demandConfidence: input.demandConfidence },
+    eligibility: { status: input.eligibilityEvidence, reference: input.eligibilityEvidenceRef, authorizationNote: input.authorizationNote },
+    notifications: { ANY_OFFER_CHANGED: state.connectionHealth.anyOfferChanged, PRICING_HEALTH: state.connectionHealth.pricingHealth },
   };
 }
 
@@ -407,6 +470,8 @@ function renderDashboard() {
         <td>${formatNumber(evaluation.inputs.offerCount)}</td>
         <td>${escapeHtml(evaluation.inputs.amazonPresent || 'unknown')}</td>
         <td>${escapeHtml(evaluation.inputs.estimatedDemand || 'unknown')}</td>
+        <td>${escapeHtml(sourceSummary(evaluation.inputs))}</td>
+        <td>${escapeHtml(healthSummary())}</td>
         <td>${formatPercent(evaluation.economics.marginPct)}</td>
         <td>${formatPercent(evaluation.economics.roi)}</td>
         <td>${formatMoney(evaluation.economics.netProfit)}</td>
@@ -415,7 +480,7 @@ function renderDashboard() {
         <td>${escapeHtml(evaluation.inputs.owner)}</td>
         <td>${formatDate(evaluation.updatedAt)}</td>
       </tr>`).join('')
-    : '<tr><td colspan="14" class="empty-state">No evaluations match the current filters. Load the demo candidate or submit an ASIN.</td></tr>';
+    : '<tr><td colspan="16" class="empty-state">No evaluations match the current filters. Load the demo candidate or submit an ASIN.</td></tr>';
 
   tableBody.querySelectorAll('tr[data-asin]').forEach((row) => {
     row.addEventListener('click', () => selectAsin(row.dataset.asin));
@@ -492,6 +557,9 @@ function renderDetail() {
       <article class="panel-card">
         <h3>Human-entered supplier assumptions</h3>
         ${definitionList([
+          ['Supplier', evaluation.inputs.supplierName || 'unknown'],
+          ['Quote date', evaluation.inputs.quoteDate || 'unknown'],
+          ['Source reference', evaluation.inputs.sourceReference || 'unknown'],
           ['Wholesale', formatMoney(evaluation.inputs.wholesaleCost)],
           ['Inbound shipping', formatMoney(evaluation.inputs.inboundShipping)],
           ['Prep', formatMoney(evaluation.inputs.prepCost)],
@@ -500,8 +568,11 @@ function renderDetail() {
           ['Return rate', formatPercent(evaluation.inputs.returnRate)],
           ['Months to sell', formatNumber(evaluation.inputs.monthsToSell)],
           ['Storage/month', formatMoney(evaluation.inputs.monthlyStorage)],
-          ['Demand', evaluation.inputs.estimatedDemand || 'unknown'],
-          ['Eligibility evidence', evaluation.inputs.eligibilityEvidence === 'true' ? 'present' : 'missing'],
+          ['BSR evidence', `${evaluation.inputs.bsr ?? 'unknown'} · ${sourceSummary(evaluation.inputs)}`],
+          ['Demand', `${evaluation.inputs.estimatedDemand || 'unknown'} · ${evaluation.inputs.demandSource || 'unknown'} · ${evaluation.inputs.demandCaptureDate || 'no date'} · ${evaluation.inputs.demandConfidence || 'unknown confidence'}`],
+          ['Eligibility evidence', `${evaluation.inputs.eligibilityEvidence || 'missing'} · ${evaluation.inputs.eligibilityEvidenceRef || 'no ASIN-level reference'}`],
+          ['Authorization note', evaluation.inputs.authorizationNote || 'missing'],
+          ['Notification coverage', healthSummary()],
         ])}
       </article>
       <article class="panel-card waterfall">
@@ -523,7 +594,7 @@ function renderRules() {
   if (!rulesForm) return;
   rulesForm.innerHTML = ruleMeta.map(([key, label, type, help]) => {
     if (type === 'select') {
-      return `<label>${label}<select name="${key}"><option value="reject">Reject when present</option><option value="flag">Flag when present</option><option value="ignore">Ignore</option></select><span>${help}</span></label>`;
+      return `<label>${label}<select name="${key}"><option value="hard_reject">Hard reject when present</option><option value="flag">Flag when present</option><option value="ignore">Ignore</option></select><span>${help}</span></label>`;
     }
     return `<label>${label}<input name="${key}" type="number" step="0.01" value="${state.rules[key]}"><span>${help}</span></label>`;
   }).join('');
@@ -534,7 +605,8 @@ function renderRules() {
   rulesForm.addEventListener('input', () => {
     const data = new FormData(rulesForm);
     ruleMeta.forEach(([key, , type]) => {
-      state.rules[key] = type === 'select' ? data.get(key) : Number(data.get(key));
+      const value = data.get(key);
+      state.rules[key] = type === 'select' ? value : (value === '' ? '' : Number(value));
     });
     state.evaluations = state.evaluations.map((evaluation) => {
       const recomputed = evaluateCandidate(evaluation.inputs, 'rules_recompute');
@@ -542,6 +614,14 @@ function renderRules() {
     });
     saveState();
     renderAll();
+  });
+}
+
+function renderConnectionForm() {
+  if (!connectionForm) return;
+  Object.entries(state.connectionHealth).forEach(([key, value]) => {
+    const field = connectionForm.elements[key];
+    if (field) field.value = value;
   });
 }
 
@@ -618,6 +698,16 @@ function waterfall(evaluation) {
 
 function auditEntries(entries) {
   return `<div class="snapshot-list">${entries.slice().reverse().map((entry) => `<details><summary>${escapeHtml(entry.source)} · ${formatDate(entry.createdAt)} · ${escapeHtml(entry.decision || entry.finalDecision)}</summary><pre>${escapeHtml(JSON.stringify(entry, null, 2))}</pre></details>`).join('')}</div>`;
+}
+
+function sourceSummary(input) {
+  const bsr = input.bsrSource && input.bsrSource !== 'unknown' ? `BSR ${input.bsrSource} ${input.bsrCaptureDate || 'no date'} ${input.bsrConfidence || ''}` : 'BSR unknown';
+  const demand = input.demandSource && input.demandSource !== 'unknown' ? `demand ${input.demandSource} ${input.demandCaptureDate || 'no date'} ${input.demandConfidence || ''}` : 'demand unknown';
+  return `${bsr}; ${demand}`;
+}
+
+function healthSummary() {
+  return `catalog:${state.connectionHealth.catalog} pricing:${state.connectionHealth.pricing} fees:${state.connectionHealth.fees} AOC:${state.connectionHealth.anyOfferChanged} PH:${state.connectionHealth.pricingHealth}`;
 }
 
 function formatMoney(value) {
