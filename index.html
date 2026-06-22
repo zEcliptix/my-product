@@ -5,34 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="A modern landing page for My Product — launch faster, learn sooner, and keep your team moving."
+      content="Amazon deal-confidence sourcing workflow for deterministic ASIN economics, rules, audit snapshots, and live pricing-risk notifications."
     />
-    <title>My Product — Launch faster, learn sooner</title>
+    <title>DealScope — Amazon Deal Confidence</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="site-header" aria-label="Primary navigation">
-      <nav class="nav container">
-        <a class="brand" href="#top" aria-label="My Product home">
-          <span class="brand-mark" aria-hidden="true">M</span>
-          <span>My Product</span>
+    <header class="site-header">
+      <nav class="nav container" aria-label="Primary navigation">
+        <a class="brand" href="#top" aria-label="DealScope home">
+          <span class="brand-mark" aria-hidden="true">DS</span>
+          <span>DealScope</span>
         </a>
-
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
           <span class="sr-only">Toggle navigation</span>
           <span aria-hidden="true"></span>
           <span aria-hidden="true"></span>
           <span aria-hidden="true"></span>
         </button>
-
         <div class="nav-links" id="nav-links">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
-          <a class="button button-small" href="mailto:hello@example.com?subject=Early%20access%20request">Get early access</a>
+          <a href="#dashboard">Dashboard</a>
+          <a href="#evaluate">Evaluate ASIN</a>
+          <a href="#rules">Rules</a>
+          <a href="#notifications">Notifications</a>
+          <a href="#audit">Audit</a>
         </div>
       </nav>
     </header>
@@ -41,177 +39,207 @@
       <section class="hero section" id="top">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow">Simple setup. Clear momentum. Faster launches.</p>
-            <h1>Turn your product idea into a polished launch page in minutes.</h1>
+            <p class="eyebrow">Amazon sourcing confidence workflow</p>
+            <h1>Approve inventory buys only when the evidence is complete.</h1>
             <p class="hero-text">
-              My Product helps small teams clarify their offer, present it beautifully,
-              and move from idea to early customer conversations without extra tooling.
+              Evaluate a supplier quote against SP-API catalog, pricing, offer, and fee evidence.
+              DealScope blocks no-confidence approvals, flags pricing pressure, and keeps an immutable
+              audit trail for every decision and notification-triggered recomputation.
             </p>
             <div class="hero-actions" aria-label="Hero calls to action">
-              <a class="button" href="mailto:hello@example.com?subject=Early%20access%20request">Request early access</a>
-              <a class="button button-secondary" href="#features">Explore features</a>
+              <a class="button" href="#evaluate">Evaluate an ASIN</a>
+              <a class="button button-secondary" href="#dashboard">Review dashboard</a>
             </div>
-            <ul class="hero-points" aria-label="Product highlights">
-              <li>No build step</li>
-              <li>Responsive by default</li>
-              <li>Easy to customize</li>
-            </ul>
           </div>
+          <aside class="hero-card" aria-label="Workflow summary">
+            <div>
+              <span class="metric-label">Current candidates</span>
+              <strong id="hero-candidate-count">0</strong>
+            </div>
+            <div class="decision-stack" id="hero-decision-stack"></div>
+            <p class="small muted">Statuses update from deterministic rules, human actions, and tracked pricing notifications.</p>
+          </aside>
+        </div>
+      </section>
 
-          <div class="preview-card" aria-label="Product preview">
-            <div class="preview-toolbar" aria-hidden="true">
-              <span></span>
-              <span></span>
-              <span></span>
+      <section class="section" id="dashboard">
+        <div class="container">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="eyebrow">Sourcing dashboard</p>
+              <h2>Deal pipeline with top risk reasons.</h2>
+              <p>Every row shows the current decision, economics, competitive state, capital exposure, owner, and latest snapshot time.</p>
             </div>
-            <div class="preview-content">
-              <div>
-                <p class="preview-label">Launch readiness</p>
-                <strong>86%</strong>
-              </div>
-              <div class="progress-track" aria-hidden="true">
-                <span></span>
-              </div>
-              <div class="mini-grid">
-                <article>
-                  <span>Message</span>
-                  <strong>Clear</strong>
-                </article>
-                <article>
-                  <span>Design</span>
-                  <strong>Ready</strong>
-                </article>
-                <article>
-                  <span>CTA</span>
-                  <strong>Live</strong>
-                </article>
-              </div>
-            </div>
+            <button class="button button-secondary" id="seed-demo" type="button">Load demo candidate</button>
+          </div>
+          <div class="dashboard-toolbar" role="search">
+            <label>
+              Search ASIN, title, brand, owner
+              <input id="dashboard-search" type="search" placeholder="B0EXAMPLE, brand, owner…" />
+            </label>
+            <label>
+              Status
+              <select id="dashboard-status-filter">
+                <option value="all">All statuses</option>
+                <option value="blocked">Blocked</option>
+                <option value="rejected">Rejected</option>
+                <option value="flagged">Flagged</option>
+                <option value="approved">Approved</option>
+                <option value="purchased">Purchased</option>
+                <option value="closed">Closed</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-shell" role="region" aria-label="Evaluated ASINs" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>ASIN</th>
+                  <th>Status</th>
+                  <th>Price</th>
+                  <th>BSR</th>
+                  <th>Offers</th>
+                  <th>Amazon</th>
+                  <th>Demand</th>
+                  <th>Margin</th>
+                  <th>ROI</th>
+                  <th>Profit</th>
+                  <th>Capital</th>
+                  <th>Top reason</th>
+                  <th>Owner</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="deal-table-body"></tbody>
+            </table>
           </div>
         </div>
       </section>
 
-      <section class="trust-strip" aria-label="Product positioning">
-        <div class="container trust-grid">
-          <p>Built for early-stage teams</p>
-          <p>Designed to be edited quickly</p>
-          <p>Ships as plain HTML, CSS, and JavaScript</p>
-        </div>
-      </section>
-
-      <section class="section" id="features">
+      <section class="section section-muted" id="evaluate">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">Features</p>
-            <h2>Everything needed for a confident first impression.</h2>
+            <p class="eyebrow">Candidate intake + SP-API evidence</p>
+            <h2>Evaluate one ASIN and supplier quote.</h2>
             <p>
-              Start with a focused page structure that can grow with the product as the positioning becomes more specific.
+              Required cost and API-evidence fields are never guessed. Missing costs, catalog data, fee estimates,
+              or eligibility evidence block approval and create open human tasks.
             </p>
           </div>
+          <form id="evaluation-form" class="form-grid">
+            <fieldset>
+              <legend>Candidate & supplier quote <span class="source-pill human">Human-entered</span></legend>
+              <label>ASIN* <input name="asin" required maxlength="10" placeholder="B0ABC12345" /></label>
+              <label>Owner <input name="owner" placeholder="Nate" /></label>
+              <label>Wholesale unit cost* <input name="wholesaleCost" type="number" min="0" step="0.01" required /></label>
+              <label>Inbound shipping/unit* <input name="inboundShipping" type="number" min="0" step="0.01" required /></label>
+              <label>Prep cost/unit* <input name="prepCost" type="number" min="0" step="0.01" required /></label>
+              <label>Minimum order quantity* <input name="moq" type="number" min="1" step="1" required /></label>
+              <label>Expected ad cost/unit* <input name="adCost" type="number" min="0" step="0.01" required /></label>
+              <label>Expected return rate* <input name="returnRate" type="number" min="0" max="1" step="0.01" required /></label>
+              <label>Expected months to sell* <input name="monthsToSell" type="number" min="0" step="0.1" required /></label>
+              <label>Monthly storage cost/unit* <input name="monthlyStorage" type="number" min="0" step="0.01" required /></label>
+              <label>Estimated sales/demand <input name="estimatedDemand" placeholder="180 units/mo, manual Keepa check" /></label>
+              <label>Eligibility evidence present? <select name="eligibilityEvidence"><option value="false">No / unknown</option><option value="true">Yes</option></select></label>
+              <label class="wide">Notes / source document reference <textarea name="notes" rows="3" placeholder="Quote PDF, supplier tracker URL, restriction screenshot…"></textarea></label>
+            </fieldset>
 
-          <div class="feature-grid">
-            <article class="feature-card">
-              <div class="icon" aria-hidden="true">✦</div>
-              <h3>Sharp positioning</h3>
-              <p>Lead with a concise value proposition, supporting benefits, and clear next steps.</p>
-            </article>
-            <article class="feature-card">
-              <div class="icon" aria-hidden="true">⌁</div>
-              <h3>Responsive layout</h3>
-              <p>Readable, touch-friendly sections adapt naturally across phones, tablets, and desktops.</p>
-            </article>
-            <article class="feature-card">
-              <div class="icon" aria-hidden="true">◈</div>
-              <h3>Simple customization</h3>
-              <p>Update copy, links, colors, and sections directly in static files without a framework.</p>
-            </article>
-            <article class="feature-card">
-              <div class="icon" aria-hidden="true">→</div>
-              <h3>Conversion-focused CTA</h3>
-              <p>Guide visitors toward early access, a demo, or product exploration from every major section.</p>
-            </article>
-          </div>
+            <fieldset>
+              <legend>Catalog Items <span class="source-pill api">SP-API: searchCatalogItems/getCatalogItem</span></legend>
+              <label>Catalog status <select name="catalogStatus"><option value="ok">OK</option><option value="missing">Unavailable</option></select></label>
+              <label>Title* <input name="title" required placeholder="Product title from Catalog Items" /></label>
+              <label>Brand <input name="brand" /></label>
+              <label>Category/product type <input name="category" /></label>
+              <label>BSR <input name="bsr" type="number" min="0" step="1" /></label>
+              <label>Package dimensions <input name="dimensions" placeholder="10 x 6 x 2 in" /></label>
+              <label>Package weight <input name="weight" placeholder="1.2 lb" /></label>
+              <label>Listing identifiers <input name="listingId" placeholder="SKU/FNSKU/marketplace IDs" /></label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Pricing & offers <span class="source-pill api">SP-API: competitive pricing/offers/summary</span></legend>
+              <label>Pricing status <select name="pricingStatus"><option value="ok">OK</option><option value="missing">Missing</option><option value="conflict">Contradictory</option></select></label>
+              <label>Sale / competitive price* <input name="salePrice" type="number" min="0" step="0.01" required /></label>
+              <label>Featured Offer signal <select name="featuredOffer"><option value="unknown">Unknown</option><option value="eligible">Eligible</option><option value="not_eligible">Not eligible</option></select></label>
+              <label>Offer count <input name="offerCount" type="number" min="0" step="1" /></label>
+              <label>FBA offers <input name="fbaOffers" type="number" min="0" step="1" /></label>
+              <label>FBM offers <input name="fbmOffers" type="number" min="0" step="1" /></label>
+              <label>Amazon retail present? <select name="amazonPresent"><option value="unknown">Unknown</option><option value="true">Yes</option><option value="false">No</option></select></label>
+              <label>Pricing floor risk <select name="pricingFloorRisk"><option value="false">No</option><option value="true">Yes</option></select></label>
+              <label class="wide">Competitive summary notes <textarea name="competitiveSummary" rows="3"></textarea></label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Product Fees <span class="source-pill api">SP-API: getMyFeesEstimateForASIN</span></legend>
+              <label>Fees status <select name="feesStatus"><option value="ok">OK</option><option value="failed">Failed</option></select></label>
+              <label>Referral fee* <input name="referralFee" type="number" min="0" step="0.01" required /></label>
+              <label>FBA / fulfillment fee* <input name="fbaFee" type="number" min="0" step="0.01" required /></label>
+              <label>Total Amazon fee estimate <input name="totalAmazonFees" type="number" min="0" step="0.01" placeholder="Optional; derived if blank" /></label>
+              <label>Fee estimate id / timestamp <input name="feeEstimateReference" /></label>
+            </fieldset>
+
+            <div class="form-actions wide">
+              <button class="button" type="submit">Compute decision & persist audit snapshot</button>
+              <button class="button button-secondary" id="reset-form" type="button">Reset form</button>
+            </div>
+          </form>
         </div>
       </section>
 
-      <section class="section section-muted" id="how-it-works">
+      <section class="section" id="detail">
+        <div class="container">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="eyebrow">ASIN detail</p>
+              <h2 id="detail-title">Select a dashboard row.</h2>
+              <p id="detail-subtitle">The detail view separates API-sourced market data from human-entered assumptions and shows the profit waterfall, rule reasons, and audit history.</p>
+            </div>
+            <div class="human-actions" id="human-actions" aria-label="Human decision controls"></div>
+          </div>
+          <div id="detail-panel" class="detail-panel empty-state">No ASIN selected yet.</div>
+        </div>
+      </section>
+
+      <section class="section section-muted" id="rules">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">How it works</p>
-            <h2>Go from blank page to launch-ready.</h2>
+            <p class="eyebrow">Configurable qualification rules</p>
+            <h2>Deterministic guardrails for buy decisions.</h2>
+            <p>Rules reject failed economics, flag pricing/offer risk, and explain pass/fail reasons exactly.</p>
           </div>
-
-          <ol class="steps">
-            <li>
-              <span>01</span>
-              <div>
-                <h3>Clarify the promise</h3>
-                <p>Start with an outcome-oriented headline and a short explanation of who the product helps.</p>
-              </div>
-            </li>
-            <li>
-              <span>02</span>
-              <div>
-                <h3>Show the path</h3>
-                <p>Use benefits, steps, and FAQs to help visitors understand what happens next.</p>
-              </div>
-            </li>
-            <li>
-              <span>03</span>
-              <div>
-                <h3>Invite action</h3>
-                <p>Send interested visitors to email, a waitlist, or a demo link when the product is ready.</p>
-              </div>
-            </li>
-          </ol>
+          <form id="rules-form" class="rules-grid"></form>
         </div>
       </section>
 
-      <section class="section" id="pricing">
-        <div class="container pricing-grid">
+      <section class="section" id="notifications">
+        <div class="container notification-grid">
           <div>
-            <p class="eyebrow">Early access</p>
-            <h2>Start simple, then evolve as the product matures.</h2>
+            <p class="eyebrow">Live risk changes</p>
+            <h2>Process SP-API notifications.</h2>
             <p>
-              This first version is intentionally lightweight. Replace this card with real pricing, a waitlist, or a demo scheduler when those details are ready.
+              Register tracked ASINs for <code>ANY_OFFER_CHANGED</code> and <code>PRICING_HEALTH</code> events.
+              This demo processor simulates an incoming event, refreshes the pricing fields, recomputes rules,
+              and persists a notification audit snapshot.
             </p>
           </div>
-
-          <article class="pricing-card">
-            <p class="pricing-kicker">V1 landing page</p>
-            <h3>Early access</h3>
-            <p class="price">Free to explore</p>
-            <ul>
-              <li>Static page included</li>
-              <li>Mobile-first design</li>
-              <li>Editable content sections</li>
-            </ul>
-            <a class="button" href="mailto:hello@example.com?subject=Early%20access%20request">Contact us</a>
-          </article>
+          <form id="notification-form" class="notification-card">
+            <label>Tracked ASIN <select name="asin" id="notification-asin"></select></label>
+            <label>Notification type <select name="type"><option>ANY_OFFER_CHANGED</option><option>PRICING_HEALTH</option></select></label>
+            <label>New competitive price <input name="salePrice" type="number" min="0" step="0.01" /></label>
+            <label>New offer count <input name="offerCount" type="number" min="0" step="1" /></label>
+            <label>Amazon present <select name="amazonPresent"><option value="unchanged">Unchanged</option><option value="true">Yes</option><option value="false">No</option><option value="unknown">Unknown</option></select></label>
+            <button class="button" type="submit">Process notification and recompute</button>
+          </form>
         </div>
       </section>
 
-      <section class="section section-muted" id="faq">
+      <section class="section section-muted" id="audit">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">FAQ</p>
-            <h2>Questions before launch?</h2>
+            <p class="eyebrow">Immutable audit snapshots</p>
+            <h2>Reconstruct any decision without live APIs.</h2>
           </div>
-
-          <div class="faq-list">
-            <details>
-              <summary>Can I change the product copy?</summary>
-              <p>Yes. The page is plain HTML, so the headline, feature cards, pricing text, and calls to action can be edited directly.</p>
-            </details>
-            <details>
-              <summary>Does this require a JavaScript framework?</summary>
-              <p>No. The landing page uses static HTML, CSS, and a tiny JavaScript file for mobile navigation.</p>
-            </details>
-            <details>
-              <summary>Where should the CTA links go?</summary>
-              <p>The default links use email placeholders. Swap them for a waitlist, calendar, demo, or checkout link when available.</p>
-            </details>
-          </div>
+          <div id="audit-log" class="audit-log"></div>
         </div>
       </section>
     </main>
@@ -219,17 +247,16 @@
     <footer class="site-footer">
       <div class="container footer-grid">
         <div>
-          <a class="brand" href="#top" aria-label="My Product home">
-            <span class="brand-mark" aria-hidden="true">M</span>
-            <span>My Product</span>
+          <a class="brand" href="#top" aria-label="DealScope home">
+            <span class="brand-mark" aria-hidden="true">DS</span>
+            <span>DealScope</span>
           </a>
-          <p>Launch faster, learn sooner, and keep the product moving.</p>
+          <p>No autonomous purchasing, no supplier outreach, no repricing — every irreversible action stays human-controlled.</p>
         </div>
         <div class="footer-links">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
+          <a href="#evaluate">Evaluate</a>
+          <a href="#rules">Rules</a>
+          <a href="#audit">Audit</a>
         </div>
       </div>
     </footer>
