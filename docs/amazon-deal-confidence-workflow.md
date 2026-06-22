@@ -2,7 +2,7 @@
 
 ## Scope
 
-This iteration implements the v2 PRD as a static, browser-persisted internal/pilot workflow prototype. It makes the connected-account health checks, evidence provenance, deterministic economics, qualification rules, human decision controls, notification handling, and audit snapshots concrete before live SP-API credentials and a durable backend are wired.
+This iteration implements the v3 PRD as a static, browser-persisted pilot-ready workflow prototype. It makes the connected-account health checks, evidence provenance, deterministic economics, qualification rules, human decision controls, notification handling, and audit snapshots concrete before live SP-API credentials and a durable backend are wired.
 
 Because there is no live deployment URL yet, product copy intentionally avoids public signup or launch claims and frames the app as an internal/pilot workflow.
 
@@ -15,7 +15,7 @@ The app exposes Amazon SP-API health for required and optional coverage:
 - Product Fees: `getMyFeesEstimateForASIN`
 - Notifications: `ANY_OFFER_CHANGED`, `PRICING_HEALTH`
 
-Catalog, pricing, and fees must be healthy before an evaluation can be approved. Notification availability is displayed separately; unavailable notification coverage creates visible risk but does not hide the evaluation.
+Catalog, pricing, and fees must be `connected` before an evaluation can be approved. Status values are `connected`, `demo`, `unavailable`, and `needs_permission`; demo data visibly blocks approval so it is never presented as live Amazon data. Notification availability is displayed separately; unavailable notification coverage creates visible risk but does not hide the evaluation.
 
 ## Evidence model
 
@@ -35,14 +35,15 @@ Every dashboard/detail value is labeled by source category: SP-API, human entry,
 
 Approval is blocked when any of the following are true:
 
-- required Catalog, Pricing, or Fees API health is not healthy;
+- required Catalog, Pricing, or Fees API coverage is not `connected`;
 - required supplier quote provenance is missing;
 - required supplier/assumption cost fields are missing and no visible account default exists;
 - ASIN is missing;
 - catalog data is missing;
 - Product Fees estimate failed or fee components are missing;
 - ASIN-level eligibility evidence is absent or uncertain;
-- pricing/offer data is materially contradictory.
+- pricing/offer data is materially contradictory;
+- demo data is being used for required API evidence.
 
 Pricing data gaps can produce a flagged decision instead of a silent estimate; fee and eligibility gaps block approval.
 
@@ -90,3 +91,16 @@ The app lets a human approve, reject, flag, mark purchased, or close an ASIN. It
 ## Persistence
 
 The prototype persists evaluations, connection health, rules, human actions, outcomes, and immutable snapshots in browser `localStorage`. In production, snapshots should be append-only server records with raw input references, SP-API response identifiers/timestamps, assumptions, computed economics, rule results, decision state, actor/action, actual sell-through days, realized margin, and returns.
+
+
+## Pilot validation surface
+
+The pilot page explains DealScope as a human-approved Amazon sourcing safety system, not an AI product finder. The only CTA is reply/DM or owner-approved pilot feedback routing until a real public URL and owner approval exist. Lightweight interest capture records source channel, timestamp, request type, contact/handle, and notes in local browser storage.
+
+## Concrete static-host handoff
+
+Iteration 3 chooses Netlify Drop as the concrete manual publishing path. Run `npm run build` and publish `dist/dealscope-pilot/`. Keep `deploy.json.url` null until the generated URL is publicly reachable.
+
+## Outreach approval
+
+Use `docs/validation-outreach-packet.md` to approve or edit the existing 10 iteration-2 drafts. Do not create another full draft batch, and do not post until owner approval plus phase-state/phase ladder allow it.

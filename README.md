@@ -1,11 +1,17 @@
-# DealScope — Amazon Deal-Confidence Sourcing Workflow
+# DealScope — Amazon Deal-Confidence Pilot
 
-DealScope is a static prototype for a deterministic Amazon sourcing decision workflow. It helps sellers evaluate a manually supplied ASIN and supplier quote against SP-API evidence, configurable qualification rules, fee inputs, pricing risk, and immutable audit snapshots.
+DealScope is a pilot-ready static prototype for a deterministic Amazon sourcing safety workflow. It helps sellers evaluate a manually supplied ASIN and supplier quote against SP-API evidence status, configurable qualification rules, fee inputs, pricing risk, eligibility evidence, and immutable audit snapshots before money moves.
+
+It is explicitly **not** an AI product finder, autonomous buyer, repricer, or public self-serve launch while `deploy.json.url` is null.
 
 ## What this build includes
 
-- Candidate intake for ASIN, supplier quote, MOQ, ad cost, expected return rate, months-to-sell, storage cost, eligibility evidence, notes, and source references.
-- SP-API evidence sections for Catalog Items (`searchCatalogItems`, `getCatalogItem`), Product Pricing (`getCompetitivePricing`, `getItemOffers`, `getCompetitiveSummary`), Product Fees (`getMyFeesEstimateForASIN`), and tracked notifications (`ANY_OFFER_CHANGED`, `PRICING_HEALTH`).
+- Pilot landing surface with deploy/owner-approval/phase-state gates and reply/DM-led feedback CTA.
+- Local pilot-interest capture for source channel, timestamp, request type, contact/handle, and notes.
+- Connected-account SP-API coverage labels: `connected`, `demo`, `unavailable`, and `needs_permission` for Catalog, Pricing, Fees, `ANY_OFFER_CHANGED`, and `PRICING_HEALTH`.
+- Candidate intake for ASIN, supplier quote provenance, MOQ, ad cost, expected return rate, months-to-sell, storage cost, eligibility evidence, demand evidence, notes, and source references.
+- Explicit BSR/demand provenance with source, capture date, and confidence.
+- ASIN-level eligibility evidence gate; broad category ungating alone is insufficient.
 - Deterministic economics:
   - landed cost = wholesale + inbound shipping + prep
   - storage cost = monthly storage × months to sell
@@ -14,23 +20,29 @@ DealScope is a static prototype for a deterministic Amazon sourcing decision wor
   - net profit = sale price − total cost
   - margin % = net profit ÷ sale price
   - ROI = net profit ÷ landed cost
-- Dashboard rows for decision status, price, BSR, offers, Amazon presence, demand, margin, ROI, profit, capital, top reason, owner, and update time.
-- ASIN detail view separating API-sourced values from human-entered supplier/assumption values.
-- Configurable rule panel for margin, ROI, profit, BSR, offers, price bounds, price floor, max capital, Amazon presence behavior, default return rate, and default months-to-sell.
-- Human controls for approve, reject, flag, purchase, and close. Blocked evaluations cannot be approved until missing evidence is resolved.
-- Notification simulator that recomputes tracked ASINs on `ANY_OFFER_CHANGED` or `PRICING_HEALTH` style events.
+  - capital required = landed cost × MOQ
+- Configurable rules including `AMAZON_PRESENT_RULE` as `hard_reject`, `flag`, or `ignore`.
+- Human controls for approve, reject, flag, purchase, and close. Blocked/demo evaluations cannot be approved until missing evidence is resolved.
 - Local immutable audit snapshots stored in browser `localStorage` for every evaluation, rule recompute, notification recompute, and human action.
+- Netlify Drop static artifact build path: `dist/dealscope-pilot/`.
 
 ## Run locally
 
-Open `index.html` directly in a browser, or serve the folder with any static server:
-
 ```bash
-python3 -m http.server 8000
+npm test
+npm start
 ```
 
 Then visit <http://localhost:8000>.
 
-## Notes
+## Build deploy artifact
 
-This is a front-end workflow prototype. It models the required SP-API fields and no-confidence gates without making live SP-API calls. A production implementation should replace the manual API evidence fields with server-side SP-API integrations and persist audit snapshots in an append-only datastore.
+```bash
+npm run build
+```
+
+Publish `dist/dealscope-pilot/` using the concrete handoff in `docs/deploy.md`.
+
+## Validation and outreach
+
+Use `docs/validation-outreach-packet.md`. Do not post outreach or claim public availability until the owner approves and a real public URL exists.

@@ -5,6 +5,8 @@
   "description": "Static DealScope Amazon deal-confidence workflow prototype.",
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "test": "node --check script.js && node tests/static-contract.test.js"
+    "test": "node --check script.js && node tests/static-contract.test.js",
+    "build": "node scripts/build-static.js",
+    "predeploy:netlify-drop": "npm test && npm run build"
   }
 }

@@ -607,3 +607,42 @@ table { min-width: 1380px; }
 @media (max-width: 980px) {
   .connection-grid { grid-template-columns: 1fr; }
 }
+
+.pilot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.58fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.status-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.status-board article {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: white;
+  padding: 1rem;
+  box-shadow: 0 14px 36px rgba(16, 32, 55, 0.06);
+}
+
+.status-board span,
+.status-board small {
+  display: block;
+  color: var(--muted);
+}
+
+.status-board strong {
+  display: block;
+  margin: 0.35rem 0;
+  line-height: 1.15;
+}
+
+@media (max-width: 980px) {
+  .pilot-grid,
+  .status-board { grid-template-columns: 1fr; }
+}

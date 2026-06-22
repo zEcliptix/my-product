@@ -85,12 +85,13 @@ const demoCandidate = {
   feeEstimateReference: 'fees-demo-2026-06-22T20:00Z',
 };
 
-const defaultConnectionHealth = { catalog: 'healthy', pricing: 'healthy', fees: 'healthy', anyOfferChanged: 'unknown', pricingHealth: 'unknown' };
+const defaultConnectionHealth = { catalog: 'demo', pricing: 'demo', fees: 'demo', anyOfferChanged: 'needs_permission', pricingHealth: 'needs_permission' };
 
 const state = {
   rules: loadJson('dealscope.rules', defaultRules),
   connectionHealth: loadJson('dealscope.connectionHealth', defaultConnectionHealth),
   evaluations: loadJson('dealscope.evaluations', []),
+  interest: loadJson('dealscope.interest', []),
   selectedAsin: null,
   filters: { query: '', status: 'all' },
 };
@@ -111,6 +112,8 @@ const auditLog = document.querySelector('#audit-log');
 const notificationForm = document.querySelector('#notification-form');
 const notificationAsin = document.querySelector('#notification-asin');
 const connectionForm = document.querySelector('#connection-form');
+const interestForm = document.querySelector('#interest-form');
+const interestStatus = document.querySelector('#interest-status');
 
 if (navToggle && navLinks) {
   navToggle.addEventListener('click', () => {
@@ -130,6 +133,18 @@ if (navToggle && navLinks) {
 renderRules();
 renderConnectionForm();
 renderAll();
+
+if (interestForm) {
+  interestForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(interestForm).entries());
+    const entry = { ...data, timestamp: new Date().toISOString() };
+    state.interest.unshift(entry);
+    saveState();
+    interestForm.reset();
+    if (interestStatus) interestStatus.textContent = `Saved ${entry.requestType} from ${entry.sourceChannel} at ${formatDate(entry.timestamp)}.`;
+  });
+}
 
 if (connectionForm) {
   connectionForm.addEventListener('change', () => {
@@ -198,6 +213,7 @@ function saveState() {
   localStorage.setItem('dealscope.rules', JSON.stringify(state.rules));
   localStorage.setItem('dealscope.connectionHealth', JSON.stringify(state.connectionHealth));
   localStorage.setItem('dealscope.evaluations', JSON.stringify(state.evaluations));
+  localStorage.setItem('dealscope.interest', JSON.stringify(state.interest));
 }
 
 function formToCandidate(form) {
@@ -345,11 +361,12 @@ function evaluateEvidence(input) {
   if (!input.asin) blockers.push('missing ASIN');
   if (input.catalogStatus !== 'ok' || !input.title) blockers.push('missing_catalog_data');
   if (input.feesStatus !== 'ok' || input.referralFee === null || input.fbaFee === null) blockers.push('missing_fee_estimate');
-  if (state.connectionHealth.catalog !== 'healthy') blockers.push(`catalog API ${state.connectionHealth.catalog}`);
-  if (state.connectionHealth.pricing !== 'healthy') blockers.push(`pricing API ${state.connectionHealth.pricing}`);
-  if (state.connectionHealth.fees !== 'healthy') blockers.push(`fees API ${state.connectionHealth.fees}`);
+  if (state.connectionHealth.catalog !== 'connected') blockers.push(`catalog API ${state.connectionHealth.catalog}`);
+  if (state.connectionHealth.pricing !== 'connected') blockers.push(`pricing API ${state.connectionHealth.pricing}`);
+  if (state.connectionHealth.fees !== 'connected') blockers.push(`fees API ${state.connectionHealth.fees}`);
   if (input.eligibilityEvidence !== 'present' || !input.eligibilityEvidenceRef) blockers.push('eligibility_evidence_missing');
   if (!input.supplierName || !input.quoteDate || !input.sourceReference) blockers.push('missing supplier quote provenance');
+  if ([state.connectionHealth.catalog, state.connectionHealth.pricing, state.connectionHealth.fees].includes('demo')) blockers.push('demo data cannot be approved');
   if (input.pricingStatus === 'missing') flags.push('missing pricing/offer data');
   if (input.pricingStatus === 'conflict') blockers.push('contradictory pricing/offer data');
   if (input.salePrice === null) flags.push('missing sale price');
@@ -707,7 +724,7 @@ function sourceSummary(input) {
 }
 
 function healthSummary() {
-  return `catalog:${state.connectionHealth.catalog} pricing:${state.connectionHealth.pricing} fees:${state.connectionHealth.fees} AOC:${state.connectionHealth.anyOfferChanged} PH:${state.connectionHealth.pricingHealth}`;
+  return `catalog:${state.connectionHealth.catalog} pricing:${state.connectionHealth.pricing} fees:${state.connectionHealth.fees} ANY_OFFER_CHANGED:${state.connectionHealth.anyOfferChanged} PRICING_HEALTH:${state.connectionHealth.pricingHealth}`;
 }
 
 function formatMoney(value) {
